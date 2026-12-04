@@ -1,0 +1,48 @@
+---
+title: LeetCode 42. 接雨水
+date: '2024-01-15'
+lastmod: '2024-02-01'
+tags: ['双指针', '单调栈', 'LeetCode']
+draft: false
+summary: 从暴力解到双指针，把空间复杂度从 O(n) 压到 O(1)。
+---
+
+## 题目
+
+给定 `n` 个非负整数表示柱状图的高度，每根柱子宽度为 1，求下雨后能接多少雨水。
+
+## 思路
+
+位置 `i` 能存的水量取决于它左右两侧的最大高度：
+
+$$
+water_i = \max\left(0,\ \min(\text{leftMax}_i, \text{rightMax}_i) - height_i\right)
+$$
+
+预处理两个前缀最大值数组即可做到 $O(n)$ 时间、$O(n)$ 空间。
+
+进一步观察：只要 `height[left] < height[right]`，左侧的短板就已经确定，不需要知道右侧的真实最大值，于是双指针可以把空间降到 $O(1)$。
+
+## 代码
+
+```python showLineNumbers title="双指针解法"
+def trap(height: list[int]) -> int:
+    left, right = 0, len(height) - 1
+    left_max = right_max = 0
+    ans = 0
+    while left < right:
+        if height[left] < height[right]:
+            left_max = max(left_max, height[left])
+            ans += left_max - height[left]
+            left += 1
+        else:
+            right_max = max(right_max, height[right])
+            ans += right_max - height[right]
+            right -= 1
+    return ans
+```
+
+## 复杂度
+
+- 时间 $O(n)$，每个元素只被访问一次
+- 空间 $O(1)$
