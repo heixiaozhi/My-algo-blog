@@ -1,0 +1,75 @@
+---
+title: P1541 [NOIP 2010 提高组] 乌龟棋
+date: '2026-12-10'
+lastmod: '2026-12-10'
+tags: ['动态规划', '线性DP', '洛谷']
+draft: false
+summary: 从暴力解到记忆化，再到动态规划，最后压缩空间。
+---
+
+## 题目
+
+玩家控制一个乌龟棋子从第`1`格走到第`n`格，有`m`张卡片分为了`4`种，分别是`1,2,3,4`表示能让棋子走相应的步数，`1`张卡片只能使用一次，每个格子都会有对应的分数，请问爬到`n`格最多能获得多少分数？
+
+## DFS爆搜30分
+
+### 思路
+
+很容易想到每次可以组合枚举，每次选择走`1/2/3/4`步，使用`1`张卡片相应类别的代码就少1张，使用**组合枚举**，穷举所有走到`n且合法的组合方案数。
+
+- 先用桶统计每类卡牌的数量
+- 组合枚举枚举使用哪张卡牌
+- 使用一张卡牌数量-`1`
+- 直到走到第`n`格并且合法更新最大值
+
+### 代码
+
+```cpp
+const int MAXN = 3e2 + 55, INF = 0x3f3f3f3f;
+const int MOD = 1e9 + 7;
+
+int n, m;
+int a[MAXN]; //格子分数
+int cnt[5]; //桶统计
+int ans;
+
+void dfs(int v, int sum) {
+    if (v == n) {
+        int total = 0;
+        for (int i = 1; i <= 4; i++) {
+            total += cnt[i];
+        }
+        if (total == 0) {
+            ans = max(ans, sum);
+        }
+        return ;
+    }
+    //枚举当前用那张卡牌
+    for (int i = 1; i <= 4; i++) {
+        if (v + i > n) { //剪枝
+            continue;
+        }
+        if (cnt[i] - 1 < 0) {
+            continue;
+        }
+        cnt[i] -= 1;
+        dfs(v + i, sum + a[v + i]);
+        cnt[i] += 1; //回溯
+    }
+}
+
+int main() {
+    cin >> n >> m;
+    for (int i = 1; i <= n; i++) {
+        cin >> a[i];
+    }
+    for (int i = 1; i <= m; i++) {
+        int x;
+        cin >> x;
+        cnt[x] ++; //数量+1
+    }
+    dfs(1, a[1]);
+    cout << ans << endl;
+    return 0;
+}
+```
