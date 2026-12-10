@@ -11,20 +11,20 @@ summary: 从暴力解到记忆化，再到动态规划，最后压缩空间。
 
 玩家控制一个乌龟棋子从第`1`格走到第`n`格，有`m`张卡片分为了`4`种，分别是`1,2,3,4`表示能让棋子走相应的步数，`1`张卡片只能使用一次，每个格子都会有对应的分数，请问爬到`n`格最多能获得多少分数？
 
-## DFS爆搜30分
+## DFS爆搜（30分）
 
 ### 思路
 
-很容易想到每次可以组合枚举，每次选择走`1/2/3/4`步，使用`1`张卡片相应类别的代码就少1张，使用**组合枚举**，穷举所有走到`n且合法的组合方案数。
+很容易想到每次可以组合枚举，每次选择走`1/2/3/4`步，使用`1`张卡片相应类别的卡片就少1张，使用**组合枚举**，穷举所有走到`n且合法的组合方案数。
 
 - 先用桶统计每类卡牌的数量
 - 组合枚举枚举使用哪张卡牌
-- 使用一张卡牌数量-`1`
+- 使用一张卡牌数量减`1`张
 - 直到走到第`n`格并且合法更新最大值
 
 ### 代码
 
-```cpp
+```c++
 const int MAXN = 3e2 + 55, INF = 0x3f3f3f3f;
 const int MOD = 1e9 + 7;
 
@@ -35,13 +35,8 @@ int ans;
 
 void dfs(int v, int sum) {
     if (v == n) {
-        int total = 0;
-        for (int i = 1; i <= 4; i++) {
-            total += cnt[i];
-        }
-        if (total == 0) {
-            ans = max(ans, sum);
-        }
+        //题目保证走到n恰好用完
+        ans = max(ans, sum);
         return ;
     }
     //枚举当前用那张卡牌
@@ -73,3 +68,248 @@ int main() {
     return 0;
 }
 ```
+
+### 复杂度分析
+
+**时间复杂度**：每个叶子节点对应`1`种合法路径（组合），需要使用完`m`张卡牌走到`n`格的方案数，就相当于把`m`张卡片排一个顺序使用，所以路径数=排列数。
+卡牌种类张数分别是`c1,c2,c3,c4`张，`m`张不同的有`n!`种，但是每一类别卡牌自身也排列了使得答案重复，应该需要去掉 $c1! * c2! * c3! * c4!$，所以上限是：
+
+$$
+O(\frac{m!}{c1!c2!c3!c4!} )
+$$
+
+**空间复杂度**：$O(n)$
+
+## 记忆化搜索（50分）
+
+### 思路
+
+可以发现`sum`不会参与决策，它只是一个累加值，把搜索的代码改成`后续遍历`返回参数的形式，每轮选择用那张牌会影响后续的决策，所以应该将`4种卡牌`加入到状态之中。那么搜索也可以改成从后往前搜索，正好符合将大问题分成子问题的递归思想。
+
+###
+
+```c++
+#include<bits/stdc++.h>
+using namespace std;
+using LL = long long;
+using ULL = unsigned long long;
+//INT_MAX INT_MIN UINT_MAX LLONG_MAX ULLONG_MAX
+const int MAXN = 125, INF = 0x3f3f3f3f;
+const int MOD = 1e9 + 7;
+
+int n, m;
+int a[MAXN]; //格子分数
+int cnt[5]; //桶统计
+int ans;
+//走到n格时卡牌使用c1,c2,c3,c4张卡牌
+int memo[MAXN][21][21][21][21];
+
+int dfs(int v, int c1, int c2, int c3, int c4) {
+    if (v == 1) {
+        //题目保证了，没保证要判断是否用完
+        return a[v];
+    }
+    int &res = memo[v][c1][c2][c3][c4]; //别名
+    if (res != -1) {
+        return res;
+    }
+    int best = 0;
+    int card[5] = {0, c1, c2, c3, c4};
+    //枚举用那张卡牌
+    for (int i = 1; i <= 4; i++) {
+        if (card[i] == 0) {
+            continue;
+        }
+        if (v - i < 1) {
+            continue;
+        }
+        card[i] -= 1;
+        int sub = a[v] + dfs(v - i, card[1], card[2], card[3], card[4]);
+        best = max(best, sub);
+        card[i] += 1;
+    }
+    res = best;
+    return best;
+}
+
+int main() {
+    cin >> n >> m;
+    for (int i = 1; i <= n; i++) {
+        cin >> a[i];
+    }
+    for (int i = 1; i <= m; i++) {
+        int x;
+        cin >> x;
+        cnt[x] ++; //数量+1
+    }
+    memset(memo, -1, sizeof(memo));
+    cout << dfs(n, cnt[1], cnt[2], cnt[3], cnt[4]) << endl;
+    return 0;
+}
+```
+
+### 复杂度分析
+
+**时间复杂度**：`dfs(n, c1, c2, c3, c4)`，每个卡牌有`c1+1`种选法，每个卡牌都是相互独立组合，那么可以用**分步乘法原理**计算总的组合方案，也就是：
+
+$$
+O(n*(c1+1)*(c2+1)*(c3+1)*(c4+1))
+$$
+
+代入计算 $n=350$ , 卡牌每种 $40$ 得到：`8.96亿`个节点，所以超时。
+
+**空间复杂度**：`8.96`亿×`4`B≈`3.4`GB，如果你按`355`开数组就会
+全部测试点内存炸掉，改成`125*21*21*21*21`大小可以过 $50\%$ 测试点。
+
+## 动态规划
+
+### 思路
+
+记忆化搜索本来就是动态规划的另一种实现方式，来思考是否能否优化空间呢？
+
+#### 优化思路1
+
+可以发现 $c1+c2+c3+c4=n$，那么我们知道前`3`个另一个怎么算？是不是就可以使用总数减去 $c1+c2+c3$ 的和得到 $c4$ 的数量， 这样可以优化掉一维空间，并且每个格子的数值很少不会超过`665535`，那么可以将`int`更改为`short`还可以减少2倍空间。
+
+```c++
+#include<bits/stdc++.h>
+using namespace std;
+using LL = long long;
+using ULL = unsigned long long;
+//INT_MAX INT_MIN UINT_MAX LLONG_MAX ULLONG_MAX
+const int MAXN = 355, INF = 0x3f3f3f3f;
+const int MOD = 1e9 + 7;
+
+int n, m;
+int a[MAXN]; //格子分数
+int cnt[5]; //桶统计
+int ans;
+//走到n格时卡牌使用c1,c2,c3,c4张卡牌
+int memo[MAXN][41][41][41];
+
+int dfs(int v, int c1, int c2, int c3) {
+    if (v == 1) {
+        //题目保证了，没保证要判断是否用完
+        return a[v];
+    }
+    int &res = memo[v][c1][c2][c3]; //别名
+    if (res != -1) {
+        return res;
+    }
+    int best = 0;
+    int c4 = n - (c1 + c2 + c3); //得到c4的数量
+    int card[5] = {0, c1, c2, c3, c4};
+    //枚举用那张卡牌
+    for (int i = 1; i <= 4; i++) {
+        if (card[i] == 0) {
+            continue;
+        }
+        if (v - i < 1) {
+            continue;
+        }
+        card[i] -= 1;
+        int sub = a[v] + dfs(v - i, card[1], card[2], card[3]);
+        best = max(best, sub);
+        card[i] += 1;
+    }
+    res = best;
+    return best;
+}
+
+int main() {
+    cin >> n >> m;
+    for (int i = 1; i <= n; i++) {
+        cin >> a[i];
+    }
+    for (int i = 1; i <= m; i++) {
+        int x;
+        cin >> x;
+        cnt[x] ++; //数量+1
+    }
+    memset(memo, -1, sizeof(memo));
+    cout << dfs(n, cnt[1], cnt[2], cnt[3]) << endl;
+    return 0;
+}
+
+```
+
+#### 优化思路2
+
+可以发现只要知道 $c1、c2、c3、c4$ 分别用了多少张，那么就可以知道当前可以走的**哪个格子上**，因此可以去掉最大的一维使得降低时间与空间复杂度。
+
+```c++
+#include<bits/stdc++.h>
+using namespace std;
+using LL = long long;
+using ULL = unsigned long long;
+//INT_MAX INT_MIN UINT_MAX LLONG_MAX ULLONG_MAX
+const int MAXN = 350 + 10, MAXM = 45, INF = 0x3f3f3f3f;
+const int MOD = 1e9 + 7;
+
+int n, m;
+int a[MAXN], cnt[5];
+int f[MAXM][MAXM][MAXM][MAXM];
+
+int main() {
+    cin >> n >> m;
+    for (int i = 1; i <= n; i++) {
+        cin >> a[i];
+    }
+    for (int i = 1; i <= m; i++) {
+        int x;
+        cin >> x;
+        cnt[x] ++; //数量+1
+    }
+    f[0][0][0][0] = a[1];
+    for (int i = 0; i <= cnt[1]; i++) {
+        for (int j = 0; j <= cnt[2]; j++) {
+            for (int k = 0; k <= cnt[3]; k++) {
+                for (int l = 0; l <= cnt[4]; l++) {
+                    if (i == j && j == k && k == l && l == 0) {
+                        continue;
+                    }
+                    int v = 1 + i + 2 * j + 3 * k + 4 * l;
+                    int best = INT_MIN;
+                    if (i > 0) {
+                        best = max(best, f[i - 1][j][k][l]);
+                    }
+                    if (j > 0) {
+                        best = max(best, f[i][j - 1][k][l]);
+                    }
+                    if (k > 0) {
+                        best = max(best, f[i][j][k - 1][l]);
+                    }
+                    if (l > 0) {
+                        best = max(best, f[i][j][k][l - 1]);
+                    }
+                    f[i][j][k][l] = best + a[v];
+                }
+            }
+        }
+    }
+    cout << f[cnt[1]][cnt[2]][cnt[3]][cnt[4]] << endl;
+    return 0;
+}
+```
+
+### 总结
+
+动态规划转移方程，可以写出分段函数：`不同的区间，对应的计算规则（函数表达式）不同`，动态规划五步法如下：
+
+1. 状态定义：$f[i][j][k][l]$ 表示所有使用了 $c1,c2,c3,c4$ 张卡的方案最大值。
+
+2. 状态转移方程：
+
+$$
+f[i][j][k][l]=
+\begin{cases}
+a[1], & i=j=k=l=0\\
+\max(f[i-1][j][k][l],f[i][j-1][k][l],f[i][j][k-1][l],f[i][j][k][l-1])+a[v], & \text{其他}
+\end{cases}
+$$
+
+3. 初始化及边界：$f[0][0][0][0] = 1$
+
+4. 遍历顺序：从左到右
+
+5. 答案：$f[c1][c2][c3][c4]$
