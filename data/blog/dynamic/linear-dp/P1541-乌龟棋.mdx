@@ -24,7 +24,7 @@ summary: 从暴力解到记忆化，再到动态规划，最后压缩空间。
 
 ### 代码
 
-```c++
+```cpp
 const int MAXN = 3e2 + 55, INF = 0x3f3f3f3f;
 const int MOD = 1e9 + 7;
 
@@ -88,7 +88,7 @@ $$
 
 ###
 
-```c++
+```cpp
 #include<bits/stdc++.h>
 using namespace std;
 using LL = long long;
@@ -171,7 +171,7 @@ $$
 
 可以发现 $c1+c2+c3+c4=n$，那么我们知道前`3`个另一个怎么算？是不是就可以使用总数减去 $c1+c2+c3$ 的和得到 $c4$ 的数量， 这样可以优化掉一维空间，并且每个格子的数值很少不会超过`665535`，那么可以将`int`更改为`short`还可以减少2倍空间。
 
-```c++
+```cpp
 #include<bits/stdc++.h>
 using namespace std;
 using LL = long long;
@@ -237,7 +237,7 @@ int main() {
 
 可以发现只要知道 $c1、c2、c3、c4$ 分别用了多少张，那么就可以知道当前可以走的**哪个格子上**，因此可以去掉最大的一维使得降低时间与空间复杂度。
 
-```c++
+```cpp
 #include<bits/stdc++.h>
 using namespace std;
 using LL = long long;
@@ -308,7 +308,7 @@ a[1], & i=j=k=l=0\\
 \end{cases}
 $$
 
-3. 初始化及边界：$f[0][0][0][0] = 1$
+3. 初始化及边界：$f[0][0][0][0] = a[1]$
 
 4. 遍历顺序：从左到右
 
